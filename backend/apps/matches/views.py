@@ -2,10 +2,16 @@ from django.http import JsonResponse
 from asgiref.sync import sync_to_async
 from apps.matches.models import Match
 
+
 @sync_to_async
 def get_all_matches():
     # Evaluate query and load list (to prevent lazy evaluation issues in async)
-    return list(Match.objects.select_related('home_team', 'away_team').all().order_by('-date')[:50])
+    return list(
+        Match.objects.select_related("home_team", "away_team")
+        .all()
+        .order_by("-date")[:50]
+    )
+
 
 async def match_list(request):
     """
@@ -21,10 +27,10 @@ async def match_list(request):
                 "date": m.date,
                 "status": m.status,
                 "home_score": m.home_score,
-                "away_score": m.away_score
+                "away_score": m.away_score,
             }
             for m in matches
         ]
         return JsonResponse({"results": data})
-    
+
     return JsonResponse({"error": "Method not allowed"}, status=405)
