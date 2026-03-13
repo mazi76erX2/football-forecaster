@@ -11,6 +11,7 @@ from django.conf import settings
 # In production, use managed identity or key vault
 openai.api_key = os.getenv("OPENAI_API_KEY", settings.AZURE_OPENAI_KEY)
 
+
 class LLMPredictionEnsemble:
     """
     Combines numerical sports data with semantic insights from LLMs.
@@ -20,7 +21,9 @@ class LLMPredictionEnsemble:
     def __init__(self, model_name: str = "gpt-4-turbo"):
         self.model = model_name
 
-    def analyze_match_context(self, team_a: str, team_b: str, recent_news: List[str]) -> Dict[str, Any]:
+    def analyze_match_context(
+        self, team_a: str, team_b: str, recent_news: List[str]
+    ) -> Dict[str, Any]:
         """
         Uses an LLM to derive a sentiment & qualitative score for teams.
         """
@@ -33,12 +36,14 @@ class LLMPredictionEnsemble:
         response = openai.chat.completions.create(
             model=self.model,
             messages=[
-                {"role": "system", "content": "You output JSON with format: {'win_prob_a': 0.0, 'insights': ''}"},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You output JSON with format: {'win_prob_a': 0.0, 'insights': ''}",
+                },
+                {"role": "user", "content": prompt},
             ],
-            response_format={"type": "json_object"}
+            response_format={"type": "json_object"},
         )
 
         # Parse response safely in prod
         return response.choices[0].message.content
-
