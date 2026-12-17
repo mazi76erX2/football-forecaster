@@ -40,6 +40,12 @@ Create a `.env.local` for local secrets:
 | `PREDICTIONS_API_URL` | Your ML prediction service, e.g. `https://predict.example.com` |
 | `PREDICTIONS_API_KEY` | Optional bearer token for the prediction service |
 
+Where to get them:
+
+- **Football data** — key and docs: [dashboard.api-football.com](https://dashboard.api-football.com/) · [API-Football documentation](https://www.api-football.com/documentation-v3)
+- **Odds** — [API-Football on RapidAPI](https://rapidapi.com/api-sports/api/api-football) (free Basic plan; key is the `X-RapidAPI-Key`) · [RapidAPI dashboard](https://rapidapi.com/developer/dashboard)
+- **Predictions** — your own ML service; there is no public URL to sign up for. Point it at a local or deployed backend that serves `GET /predictions?fixtures=1,2,3`.
+
 Without the football keys the UI still runs and shows its unavailable/empty states.
 Without `PREDICTIONS_API_URL` the app shows deterministic **PREVIEW** predictions,
 always labelled as such.
