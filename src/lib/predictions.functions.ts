@@ -37,7 +37,7 @@ export const getPredictions = createServerFn({ method: "GET" })
 const num = (v: unknown) => { const n = parseFloat(String(v)); return Number.isFinite(n) ? n : null; };
 
 export const getOdds = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ id: z.number().int().positive() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.coerce.number().int().positive() }).parse(d))
   .handler(async ({ data }) => {
     try {
       const [r] = await rapidOdds<any[]>("/odds", { fixture: data.id }, 30 * 60_000);

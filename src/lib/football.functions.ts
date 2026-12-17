@@ -66,7 +66,7 @@ export const getMatch = createServerFn({ method: "GET" })
   });
 
 export const getStandings = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ league: z.number().int(), season: z.number().int() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ league: z.coerce.number().int(), season: z.coerce.number().int() }).parse(d))
   .handler(async ({ data }) => {
     try {
       const [res] = await apiFootball<any[]>("/standings", { league: data.league, season: data.season }, 3 * 3600_000);
@@ -78,7 +78,7 @@ export const getStandings = createServerFn({ method: "GET" })
   });
 
 export const getH2H = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ home: z.number().int(), away: z.number().int() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ home: z.coerce.number().int(), away: z.coerce.number().int() }).parse(d))
   .handler(async ({ data }) => {
     try {
       const list = await apiFootball<ApiFixture[]>("/fixtures/headtohead", { h2h: `${data.home}-${data.away}` }, 12 * 3600_000);
