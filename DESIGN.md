@@ -4,6 +4,11 @@ Read this before every component. Mode: **Operate** (a matchday dashboard used i
 hurry), so precision and scanability outrank expression. One contract for every
 screen: home, match centre and the detail panel. No drift.
 
+Component source: shadcn/ui primitives stay in `src/components/ui/`. Free Loopo
+components from [Ingot UI](https://ingotui.com) are adapted under
+`src/components/ingot/` and re-skinned with the tokens below; the CLI's registry
+entries are copied by hand because `ingotui add` currently fails on them.
+
 ## 01 palette roles
 
 | Token | Value | Role | Reason |
