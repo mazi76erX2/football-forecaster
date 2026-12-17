@@ -103,7 +103,7 @@ function Index() {
           <Button variant="ghost" className={`side-link ${!league && view !== "Favourites" ? "side-link-active" : ""}`} onClick={() => { setLeague(null); setView("Scores"); }}><Globe2 size={17} /> All matches </Button>
           <Button variant="ghost" className={`side-link ${view === "Favourites" ? "side-link-active" : ""}`} onClick={() => { setView("Favourites"); setLeague(null); }}><Star size={17} /> Favourites <span className="side-count">{favorites.length}</span></Button>
           <div className="side-divider" /><div className="side-section-title">Top competitions</div>
-          {topLeagues.map(item => <Button variant="ghost" key={item.key} className={`side-league ${league === item.key ? "side-league-active" : ""}`} onClick={() => { setLeague(league === item.key ? null : item.key); setView("Scores"); }}><span className="league-flag">{flagFor(item.country)}</span><span>{item.name}</span></Button>)}
+          {topLeagues.map(item => <Button variant="ghost" key={item.key} className={`side-league ${league === item.key ? "side-league-active" : ""}`} onClick={() => { setLeague(league === item.key ? null : item.key); setView("Scores"); }}><span className="league-flag">{flagFor(item.country)}</span><span title={item.name}>{item.name}</span></Button>)}
           <div className="side-divider" /><div className="side-section-title">Explore more</div>
           <Button variant="ghost" className="side-link" onClick={() => { setLeague(null); setQuery(""); setView("Scores"); }}><Trophy size={17} /> All competitions </Button>
           <div className="side-promo"><strong>All the action.<br />Zero distractions.</strong><p>Your matchday, your way.</p></div>
