@@ -56,7 +56,8 @@ function Index() {
       return r;
     },
     enabled: sport === "Football",
-    refetchInterval: q => pausedInterval(q.state.data?.limitedUntil) ?? (q.state.data?.matches.some(m => m.status === "live") ? 60_000 : dateOffset === 0 ? 5 * 60_000 : false),
+    retry: 2,
+    refetchInterval: q => pausedInterval(q.state.data?.limitedUntil) ?? (q.state.data?.error ? 30_000 : q.state.data?.matches.some(m => m.status === "live") ? 60_000 : dateOffset === 0 ? 5 * 60_000 : false),
     staleTime: 30_000,
   });
   const all: Match[] = sport === "Football" ? live.data?.matches ?? [] : [];
