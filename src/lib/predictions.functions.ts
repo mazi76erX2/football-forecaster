@@ -8,6 +8,7 @@ const modelPrediction = z.object({
   homeWin: z.number().min(0).max(1), draw: z.number().min(0).max(1), awayWin: z.number().min(0).max(1),
   homeGoals: z.number().int().min(0), awayGoals: z.number().int().min(0),
   confidence: z.number().min(0).max(1).nullish(), model: z.string().nullish(),
+  squadHome: z.number().nullish(), squadAway: z.number().nullish(),
 });
 
 /**

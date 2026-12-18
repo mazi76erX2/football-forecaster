@@ -11,6 +11,8 @@ export type Prediction = {
   awayGoals: number;
   confidence?: number | null; // 0..1
   model?: string | null;
+  squadHome?: number | null; // current EA FC squad rating, context only
+  squadAway?: number | null;
   source: "model" | "preview";
 };
 

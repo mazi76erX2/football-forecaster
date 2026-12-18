@@ -37,6 +37,7 @@ the analytical query against Postgres.
 createdb scoreline_ml
 python setup_db.py      # schema + all matches
 python fetch_fifa.py    # FIFA squad ratings (optional ablation)
+python fetch_fc_current.py  # EA FC 27 ratings -> pg.squad_ratings
 python fetch_sentiment.py  # current headlines -> pg.sentiment
 python train.py         # reads pg.matches; writes pg.features + pg.model_runs
 python predict.py       # upserts pg.predictions and predictions/upcoming.json
@@ -89,6 +90,18 @@ Ablations:
   stored in `pg.sentiment` (`fetch_sentiment.py`). There is no keyless historical
   news corpus here (GDELT rate-limited us), so sentiment cannot be trained or
   ablated on past matches yet. It stays a live-context signal, not a model feature.
+
+## Current squad ratings (EA FC 27)
+
+`fetch_fc_current.py` downloads the FC27 player dataset from Kaggle, aggregates
+the top 11 by overall rating per club, and stores the result in
+`pg.squad_ratings` (+ `data/fc27_squads.csv`). `predict.py` attaches the ratings
+to each prediction and the app shows them in the prediction details.
+
+FC27's database in these datasets has **no PSL clubs**, so only EPL fixtures get
+a rating. It is context, not a model input: the model was not trained with it.
+`enrich_predictions.py` re-attaches ratings to already-stored predictions when
+the fixture provider is rate-limited.
 
 ## Serving
 

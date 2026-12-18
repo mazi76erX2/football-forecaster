@@ -19,7 +19,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from db import execute
+from db import execute, query_df
 from features import FEATURES, FeatureBuilder
 from names import match_team
 from train import poisson_outcomes
@@ -56,6 +56,18 @@ def api(path: str, params: dict) -> list:
     return payload.get("response") or []
 
 
+def load_squad_ratings() -> dict[str, float]:
+    """Current EA FC 27 club ratings, context only (never a model input)."""
+    try:
+        df = query_df("SELECT club, overall_mean FROM pg.squad_ratings")
+    except Exception:  # noqa: BLE001 - optional context
+        path = DATA / "fc27_squads.csv"
+        if not path.exists():
+            return {}
+        df = pd.read_csv(path)
+    return {str(c): float(v) for c, v in zip(df["club"], df["overall_mean"])}
+
+
 def load_history() -> tuple[FeatureBuilder, pd.DataFrame]:
     frames = [pd.read_csv(DATA / n) for n in ("epl.csv", "psl.csv", "psl_recent.csv")]
     df = pd.concat(frames, ignore_index=True)
@@ -86,13 +98,14 @@ def upcoming_fixtures(days: int = 2) -> list[dict]:
 
 
 UPSERT = """
-INSERT INTO predictions (fixture_id, league, kickoff, home, away, home_win, draw, away_win, home_goals, away_goals, confidence, model, generated_at)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+INSERT INTO predictions (fixture_id, league, kickoff, home, away, home_win, draw, away_win, home_goals, away_goals, confidence, model, squad_home, squad_away, generated_at)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
 ON CONFLICT (fixture_id) DO UPDATE SET
   league = EXCLUDED.league, kickoff = EXCLUDED.kickoff, home = EXCLUDED.home, away = EXCLUDED.away,
   home_win = EXCLUDED.home_win, draw = EXCLUDED.draw, away_win = EXCLUDED.away_win,
   home_goals = EXCLUDED.home_goals, away_goals = EXCLUDED.away_goals,
-  confidence = EXCLUDED.confidence, model = EXCLUDED.model, generated_at = now()
+  confidence = EXCLUDED.confidence, model = EXCLUDED.model,
+  squad_home = EXCLUDED.squad_home, squad_away = EXCLUDED.squad_away, generated_at = now()
 """
 
 
@@ -104,7 +117,7 @@ def save_predictions(rows: list[dict]) -> None:
                 (
                     row["fixtureId"], row["league"], row["kickoff"], row["home"], row["away"],
                     row["homeWin"], row["draw"], row["awayWin"], row["homeGoals"], row["awayGoals"],
-                    row["confidence"], row["model"],
+                    row["confidence"], row["model"], row["squadHome"], row["squadAway"],
                 ),
             )
         print(f"upserted {len(rows)} predictions into postgres")
@@ -116,6 +129,8 @@ def main() -> None:
     PREDICTIONS.mkdir(exist_ok=True)
     model = joblib.load(MODELS / "model.joblib")
     builder, history = load_history()
+    squad = load_squad_ratings()
+    squad_clubs = list(squad)
 
     fixtures = upcoming_fixtures()
     rows = []
@@ -127,6 +142,9 @@ def main() -> None:
         candidates = sorted(set(history.loc[history["league"] == league, "home"]) | set(history.loc[history["league"] == league, "away"]))
         home = match_team(item["teams"]["home"]["name"], candidates)
         away = match_team(item["teams"]["away"]["name"], candidates)
+        # FC27 has no PSL clubs; only rate EPL fixtures to avoid fuzzy false matches.
+        squad_home = squad.get(match_team(home, squad_clubs)) if league == "EPL" else None
+        squad_away = squad.get(match_team(away, squad_clubs)) if league == "EPL" else None
         kickoff = pd.Timestamp(item["fixture"]["date"]).tz_convert(None) if pd.Timestamp(item["fixture"]["date"]).tz else pd.Timestamp(item["fixture"]["date"])
         features = builder.features_for(league, home, away, kickoff)
         X = pd.DataFrame([features])[model["features"]]
@@ -152,8 +170,14 @@ def main() -> None:
                 "awayGoals": int(round(away_rate)),
                 "confidence": round(float(p.max()), 4),
                 "model": "scoreline-blend-v1",
+                "squadHome": squad_home,
+                "squadAway": squad_away,
             }
         )
+
+    if not rows:
+        print("no upcoming fixtures (provider limit or none scheduled); keeping the previous predictions")
+        return
 
     rows.sort(key=lambda r: r["kickoff"])
     payload = {"generatedAt": datetime.now(timezone.utc).isoformat(), "fixtures": rows}

@@ -16,7 +16,7 @@ from fastapi import FastAPI
 
 ROOT = pathlib.Path(__file__).parent
 FILE = ROOT / "predictions" / "upcoming.json"
-FIELDS = ("fixtureId", "homeWin", "draw", "awayWin", "homeGoals", "awayGoals", "confidence", "model")
+FIELDS = ("fixtureId", "homeWin", "draw", "awayWin", "homeGoals", "awayGoals", "confidence", "model", "squadHome", "squadAway")
 
 app = FastAPI(title="Scoreline predictions", version="1.0.0")
 
@@ -27,9 +27,9 @@ def load() -> dict:
         from db import pg
 
         with pg() as conn, conn.cursor() as cur:
-            cur.execute("SELECT fixture_id, home_win, draw, away_win, home_goals, away_goals, confidence, model FROM predictions ORDER BY kickoff")
+            cur.execute("SELECT fixture_id, home_win, draw, away_win, home_goals, away_goals, confidence, model, squad_home, squad_away FROM predictions ORDER BY kickoff")
             rows = [
-                {"fixtureId": r[0], "homeWin": r[1], "draw": r[2], "awayWin": r[3], "homeGoals": r[4], "awayGoals": r[5], "confidence": r[6], "model": r[7]}
+                {"fixtureId": r[0], "homeWin": r[1], "draw": r[2], "awayWin": r[3], "homeGoals": r[4], "awayGoals": r[5], "confidence": r[6], "model": r[7], "squadHome": r[8], "squadAway": r[9]}
                 for r in cur.fetchall()
             ]
         return {"fixtures": rows, "generatedAt": "postgres"}

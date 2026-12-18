@@ -58,6 +58,7 @@ function PredictionDetails({ p }: { p: Prediction }) {
         <div><dt>Predicted score</dt><dd>{p.homeGoals} : {p.awayGoals}</dd></div>
         <div><dt>Confidence</dt><dd>{p.confidence != null ? pct(p.confidence) : "not published"}</dd></div>
         <div><dt>1 · X · 2</dt><dd>{pct(p.homeWin)} · {pct(p.draw)} · {pct(p.awayWin)}</dd></div>
+        {p.squadHome != null || p.squadAway != null ? <div><dt>Squad rating (FC27)</dt><dd>{p.squadHome?.toFixed(1) ?? "—"} vs {p.squadAway?.toFixed(1) ?? "—"}</dd></div> : null}
       </dl>
       {p.source === "model" ? (
         <p>Two heads - a gradient-boosted 1X2 classifier and a Poisson goal model - are blended 50/50. Inputs are as-of-kickoff Elo, form, rest days and market odds, trained on EPL + PSL results with a time-based split.</p>
@@ -70,7 +71,7 @@ function PredictionDetails({ p }: { p: Prediction }) {
           {market ? ` · closing odds ${market.log_loss} log loss` : ""}.
         </p>
       ) : null}
-      <p className="pred-details-sources">Sources: football-data.co.uk (EPL), engsoccerdata + RSSSF (PSL), API-Football (fixtures and odds).</p>
+      <p className="pred-details-sources">Sources: football-data.co.uk (EPL), engsoccerdata + RSSSF (PSL), API-Football (fixtures and odds). EA FC 27 squad ratings are shown as context only; they are not model inputs.</p>
     </div>
   );
 }

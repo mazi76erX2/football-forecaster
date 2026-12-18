@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS predictions (
   model text,
   generated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS squad_home real;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS squad_away real;
 """
 
 
