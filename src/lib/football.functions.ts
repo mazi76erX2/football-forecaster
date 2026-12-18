@@ -5,7 +5,9 @@ import type { Match } from "./fixtures";
 
 const LIVE = new Set(["1H", "HT", "2H", "ET", "BT", "P", "SUSP", "INT", "LIVE"]);
 const DONE = new Set(["FT", "AET", "PEN", "AWD", "WO"]);
-const PRIORITY = [39, 2, 3, 140, 135, 78, 61, 848, 1, 4, 5, 6, 9, 10, 32, 34, 36, 45, 48, 143, 137, 81, 66, 94, 88, 203, 253, 71, 128, 307];
+// EPL (39) and PSL (288) first: they are the competitions this product is built
+// around, so they sort to the top of the league list every day.
+const PRIORITY = [39, 288, 2, 3, 140, 135, 78, 61, 848, 1, 4, 5, 6, 9, 10, 32, 34, 36, 45, 48, 143, 137, 81, 66, 94, 88, 203, 253, 71, 128, 307];
 
 type ApiFixture = any;
 

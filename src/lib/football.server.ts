@@ -1,26 +1,73 @@
-// Server-only API-Football clients with in-memory caches to protect the daily quotas.
+// Server-only API-Football clients with in-memory + on-disk caches to protect the daily quotas.
 // Two separate quotas: direct API-Football (scores) and API-Football via RapidAPI (odds).
 // When a quota (100/day, resets 00:00 UTC) or per-minute limit is hit, we stop calling
 // that provider until it resets and keep serving the last cached data.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
 export class QuotaError extends Error {
   constructor(public resumesAt: number) { super("Daily live-data limit reached."); }
 }
 
 export const nextUtcMidnight = (now = Date.now()) => { const d = new Date(now); d.setUTCHours(24, 0, 30, 0); return d.getTime(); };
 
+type CacheEntry = { at: number; ttl: number; data: unknown };
+
+const CACHE_DIR = process.env["API_CACHE_DIR"] ?? path.join(process.cwd(), ".cache", "api-football");
+// Tests use mocked fetch and must not share state through the disk cache.
+const DISK_CACHE = process.env["NODE_ENV"] !== "test";
+
+const cachePath = (url: string) => path.join(CACHE_DIR, createHash("sha256").update(url).digest("hex") + ".json");
+
+async function readDisk(url: string): Promise<CacheEntry | null> {
+  if (!DISK_CACHE) return null;
+  try {
+    return JSON.parse(await readFile(cachePath(url), "utf8")) as CacheEntry;
+  } catch {
+    return null;
+  }
+}
+
+async function writeDisk(url: string, entry: CacheEntry): Promise<void> {
+  if (!DISK_CACHE) return;
+  try {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath(url), JSON.stringify(entry));
+  } catch {
+    // Read-only filesystem (serverless): the in-memory cache still works.
+  }
+}
+
 function makeClient(base: string, headers: () => Record<string, string> | null, label: string) {
-  const cache = new Map<string, { at: number; ttl: number; data: unknown }>();
+  const cache = new Map<string, CacheEntry>();
   let blockedUntil = 0;
   const limitedUntil = () => (Date.now() < blockedUntil ? blockedUntil : null);
+
   async function call<T = any>(path: string, params: Record<string, string | number>, ttlMs: number): Promise<T> {
     const h = headers();
     if (!h) throw new Error(`${label} is not configured.`);
     const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
     const url = `${base}${path}?${qs}`;
-    const hit = cache.get(url);
-    if (hit && Date.now() - hit.at < hit.ttl) return hit.data as T;
 
-    const limit = () => { if (hit) return hit.data as T; throw new QuotaError(blockedUntil); };
+    const memory = cache.get(url);
+    const cached = memory && Date.now() - memory.at < memory.ttl ? memory : await readDisk(url);
+    if (cached && Date.now() - cached.at < cached.ttl) {
+      cache.set(url, cached);
+      return cached.data as T;
+    }
+
+    const lastGood = async (): Promise<T | null> => {
+      if (memory) return memory.data as T;
+      const stale = await readDisk(url);
+      return stale ? (stale.data as T) : null;
+    };
+    const limit = async (): Promise<T> => {
+      const stale = await lastGood();
+      if (stale !== null) return stale;
+      throw new QuotaError(blockedUntil);
+    };
+
     if (limitedUntil()) return limit();
 
     const res = await fetch(url, { headers: h });
@@ -31,7 +78,8 @@ function makeClient(base: string, headers: () => Record<string, string> | null, 
     if (!res.ok) {
       const body = await res.text();
       console.error(`${label} ${res.status}: ${body}`);
-      if (hit) return hit.data as T;
+      const stale = await lastGood();
+      if (stale !== null) return stale;
       throw new Error(`Live data provider error (${res.status}).`);
     }
     if (res.headers.get("x-ratelimit-requests-remaining") === "0") blockedUntil = nextUtcMidnight();
@@ -43,11 +91,14 @@ function makeClient(base: string, headers: () => Record<string, string> | null, 
       const e = json.errors as Record<string, string>;
       if (e["requests"]) { blockedUntil = nextUtcMidnight(); return limit(); }
       if (e["rateLimit"]) { blockedUntil = Math.max(blockedUntil, Date.now() + 60_000); return limit(); }
-      if (hit) return hit.data as T;
+      const stale = await lastGood();
+      if (stale !== null) return stale;
       throw new Error(e["plan"] ? "Not included in the current API-Football plan." : "Live data provider rejected the request. Try again later.");
     }
     const clean = fixText(json.response) as T;
-    cache.set(url, { at: Date.now(), ttl: ttlMs, data: clean });
+    const entry: CacheEntry = { at: Date.now(), ttl: ttlMs, data: clean };
+    cache.set(url, entry);
+    await writeDisk(url, entry);
     return clean;
   }
   return { call, limitedUntil, reset: () => { cache.clear(); blockedUntil = 0; } };
