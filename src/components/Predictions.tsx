@@ -13,7 +13,7 @@ export const predictionsQuery = (ids: number[]) => ({
 const oddsQuery = (id: number) => ({ queryKey: ["odds", id], queryFn: () => getOdds({ data: { id } }), staleTime: 30 * 60_000 });
 
 export const SourceTag = ({ p }: { p: Prediction }) =>
-  p.source === "preview" ? <span className="pred-tag" title="Sample prediction until the prediction model is connected">PREVIEW</span> : <span className="pred-tag model">{p.model ? `MODEL · ${p.model}` : "MODEL"}</span>;
+  p.source === "preview" ? <span className="pred-tag" title="Sample prediction until the prediction model is connected">PREVIEW · NOT A MODEL</span> : <span className="pred-tag model" title="This is Scoreline's own model output">{p.model ? `OUR MODEL · ${p.model}` : "OUR MODEL"}</span>;
 
 /** Compact 1 / X / 2 chips for a match row. */
 export function RowPrediction({ p }: { p?: Prediction | undefined }) {
@@ -36,7 +36,7 @@ export function PredictionCard({ fixtureId, home, away, withOdds = false }: { fi
   const name: Record<Outcome, string> = { home: `${home} win`, draw: "Draw", away: `${away} win` };
   return (
     <section className="mp-card">
-      <div className="pred-head"><h2>Prediction</h2><SourceTag p={p} /></div>
+      <div className="pred-head"><h2>Scoreline model prediction</h2><SourceTag p={p} /></div>
       <div className="pred-score"><span>{home}</span><div><small>PREDICTED SCORE</small><strong>{p.homeGoals} : {p.awayGoals}</strong></div><span>{away}</span></div>
       <div className="pred-bar" aria-label="Win, draw and loss chances"><i style={{ flex: p.homeWin }} /><i style={{ flex: p.draw }} /><i style={{ flex: p.awayWin }} /></div>
       <div className="pred-legend"><span><b>{pct(p.homeWin)}</b>{home}</span><span><b>{pct(p.draw)}</b>Draw</span><span><b>{pct(p.awayWin)}</b>{away}</span></div>

@@ -47,13 +47,13 @@ export function ExternalPredictions({ home, away }: { home: string; away: string
   return (
     <section className="mp-card">
       <div className="pred-head">
-        <h2>External predictions</h2>
-        <Badge variant="outline">{rows.length} {rows.length === 1 ? "source" : "sources"}</Badge>
+        <h2>Third-party predictions</h2>
+        <Badge variant="outline">{rows.length} scraped {rows.length === 1 ? "source" : "sources"}</Badge>
       </div>
       <div className="ext-list">
         {rows.map((row, i) => <SourceRow key={`${row.source}-${i}`} row={row} />)}
       </div>
-      <p className="pred-note">Third-party tips for comparison, not Scoreline model output. Respect each source&apos;s terms before reusing them.</p>
+      <p className="pred-note">Scraped tips from Forebet, PredictZ and WinDrawWin, shown for comparison. These are not Scoreline model output. Respect each source&apos;s terms before reusing them.</p>
     </section>
   );
 }
