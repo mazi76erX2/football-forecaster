@@ -20,6 +20,7 @@ from scipy.stats import poisson
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.metrics import accuracy_score, log_loss
 
+from db import execute, query_df, replace_table
 from features import FEATURES, FeatureBuilder
 
 ROOT = pathlib.Path(__file__).parent
@@ -31,11 +32,22 @@ VAL_START = pd.Timestamp("2022-07-01")
 TEST_START = pd.Timestamp("2024-07-01")
 
 
+def load_matches() -> pd.DataFrame:
+    """Postgres warehouse first, CSV as an offline fallback."""
+    try:
+        df = query_df("SELECT league, season, date, home, away, home_goals, away_goals, home_shots, away_shots, home_sot, away_sot, psh, psd, psa, b365h, b365d, b365a FROM pg.matches")
+        df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None)
+        return df
+    except Exception as exc:  # noqa: BLE001 - offline fallback is intentional
+        print("postgres unavailable, using CSV:", exc)
+        frames = [pd.read_csv(DATA / name) for name in ("epl.csv", "psl.csv", "psl_recent.csv")]
+        df = pd.concat(frames, ignore_index=True)
+        df["date"] = pd.to_datetime(df["date"])
+        return df
+
+
 def load_dataset() -> pd.DataFrame:
-    frames = [pd.read_csv(DATA / name) for name in ("epl.csv", "psl.csv", "psl_recent.csv")]
-    df = pd.concat(frames, ignore_index=True)
-    df["date"] = pd.to_datetime(df["date"])
-    return FeatureBuilder().transform(df)
+    return FeatureBuilder().transform(load_matches())
 
 
 def brier(y: np.ndarray, p: np.ndarray) -> float:
@@ -142,6 +154,10 @@ def main() -> None:
     preds = test[["date", "league", "home", "away", "result"]].copy()
     preds["p_home"], preds["p_draw"], preds["p_away"] = p_clf.T
     preds.to_csv(MODELS / "test_predictions.csv", index=False)
+
+    n_features = replace_table(df, "features")
+    execute("INSERT INTO model_runs (model, metrics) VALUES (%s, %s::jsonb)", ("scoreline-blend-v1", json.dumps(metrics)))
+    print(f"saved {n_features} feature rows and the model run to postgres")
     print("saved", MODELS / "model.joblib")
 
 

@@ -20,6 +20,32 @@ python fetch_psl_recent.py   # PSL 2020/21 → 2024/25 from RSSSF
 
 Raw CSVs land in `data/` (gitignored).
 
+## Warehouse: Postgres + DuckDB
+
+Postgres is the system of record; DuckDB is the analytical layer attached to it
+(`db.py`):
+
+- writes: psycopg `COPY` / upserts
+- reads: DuckDB's `postgres` extension, so queries are plain SQL over `pg.matches`
+  or `pg.features`
+
+`pg_duckdb` is not available in the local Postgres.app install, so the DuckDB side
+is driven from Python instead. The result is the same read path: DuckDB executes
+the analytical query against Postgres.
+
+```bash
+createdb scoreline_ml
+python setup_db.py    # schema + all matches
+python train.py       # reads pg.matches; writes pg.features + pg.model_runs
+python predict.py     # upserts pg.predictions and predictions/upcoming.json
+uvicorn serve:app --port 8000
+```
+
+Tables: `matches` (15,495 rows), `features` (one row per match with all 23
+features), `model_runs` (metrics JSON per training run), `predictions` (latest
+model output keyed by API-Football fixture id). Set `ML_PG_DSN` to use another
+database; CSV is the fallback if Postgres is unreachable.
+
 ## Features (`features.py`)
 
 All as-of-kickoff: Elo (with home advantage and goal-margin K), last-5 points,

@@ -21,6 +21,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from db import execute
 from features import FEATURES, FeatureBuilder
 from train import poisson_outcomes
 
@@ -101,7 +102,7 @@ def load_history() -> tuple[FeatureBuilder, pd.DataFrame]:
     return builder, df
 
 
-def upcoming_fixtures(days: int = 3) -> list[dict]:
+def upcoming_fixtures(days: int = 2) -> list[dict]:
     """The free API plan blocks `next` and league+date needs a season, so pull by
     date and keep only EPL/PSL matches."""
     today = datetime.now(timezone.utc).date()
@@ -112,6 +113,33 @@ def upcoming_fixtures(days: int = 3) -> list[dict]:
             if item["league"]["id"] in LEAGUES:
                 seen[item["fixture"]["id"]] = item
     return list(seen.values())[: NEXT_FIXTURES * len(LEAGUES)]
+
+
+UPSERT = """
+INSERT INTO predictions (fixture_id, league, kickoff, home, away, home_win, draw, away_win, home_goals, away_goals, confidence, model, generated_at)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+ON CONFLICT (fixture_id) DO UPDATE SET
+  league = EXCLUDED.league, kickoff = EXCLUDED.kickoff, home = EXCLUDED.home, away = EXCLUDED.away,
+  home_win = EXCLUDED.home_win, draw = EXCLUDED.draw, away_win = EXCLUDED.away_win,
+  home_goals = EXCLUDED.home_goals, away_goals = EXCLUDED.away_goals,
+  confidence = EXCLUDED.confidence, model = EXCLUDED.model, generated_at = now()
+"""
+
+
+def save_predictions(rows: list[dict]) -> None:
+    try:
+        for row in rows:
+            execute(
+                UPSERT,
+                (
+                    row["fixtureId"], row["league"], row["kickoff"], row["home"], row["away"],
+                    row["homeWin"], row["draw"], row["awayWin"], row["homeGoals"], row["awayGoals"],
+                    row["confidence"], row["model"],
+                ),
+            )
+        print(f"upserted {len(rows)} predictions into postgres")
+    except Exception as exc:  # noqa: BLE001 - the JSON file still works without postgres
+        print("postgres not updated:", exc)
 
 
 def main() -> None:
@@ -160,6 +188,7 @@ def main() -> None:
     rows.sort(key=lambda r: r["kickoff"])
     payload = {"generatedAt": datetime.now(timezone.utc).isoformat(), "fixtures": rows}
     (PREDICTIONS / "upcoming.json").write_text(json.dumps(payload, indent=2) + "\n")
+    save_predictions(rows)
     print(f"wrote {len(rows)} predictions to {PREDICTIONS / 'upcoming.json'}")
     for row in rows[:10]:
         print(f"{row['league']} {row['home']} v {row['away']}: {row['homeWin']:.2f}/{row['draw']:.2f}/{row['awayWin']:.2f} ({row['homeGoals']}-{row['awayGoals']})")

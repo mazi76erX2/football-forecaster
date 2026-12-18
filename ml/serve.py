@@ -22,7 +22,19 @@ app = FastAPI(title="Scoreline predictions", version="1.0.0")
 
 
 def load() -> dict:
-    return json.loads(FILE.read_text()) if FILE.exists() else {"fixtures": []}
+    """Postgres first; the JSON file keeps serving working without it."""
+    try:
+        from db import pg
+
+        with pg() as conn, conn.cursor() as cur:
+            cur.execute("SELECT fixture_id, home_win, draw, away_win, home_goals, away_goals, confidence, model FROM predictions ORDER BY kickoff")
+            rows = [
+                {"fixtureId": r[0], "homeWin": r[1], "draw": r[2], "awayWin": r[3], "homeGoals": r[4], "awayGoals": r[5], "confidence": r[6], "model": r[7]}
+                for r in cur.fetchall()
+            ]
+        return {"fixtures": rows, "generatedAt": "postgres"}
+    except Exception:  # noqa: BLE001 - file fallback is intentional
+        return json.loads(FILE.read_text()) if FILE.exists() else {"fixtures": []}
 
 
 @app.get("/health")
