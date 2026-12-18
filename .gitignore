@@ -41,3 +41,6 @@ next-env.d.ts
 # Research scrapes (third-party pages, never commit)
 research/prediction-sources/pages/
 research/prediction-sources/parsed.json
+
+# External prediction cache (regenerate with research/prediction-sources)
+data/external-predictions.json

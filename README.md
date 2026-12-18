@@ -54,10 +54,15 @@ always labelled as such.
 
 ```
 src/app/                 Next.js pages, layout and route handlers
-src/app/api/             Server endpoints for fixtures, match, standings, h2h, predictions, odds
+src/app/api/             Server endpoints for fixtures, match, standings, h2h, predictions, odds, external tips
 src/components/          Scoreline components + shadcn/ui primitives
 src/lib/                 Football provider clients, server functions, shared types
+research/                Research-only tools (prediction-source scraper)
 ```
+
+Optional: `data/external-predictions.json` holds cached third-party tips
+(Forebet, PredictZ, WinDrawWin) for the match page's external prediction card.
+Generate it with the workflow in `research/prediction-sources/README.md`.
 
 `src/lib/football.server.ts` is the only place that talks to the live providers.
 It holds the in-memory caches and quota/rate-limit guards; browser code never sees

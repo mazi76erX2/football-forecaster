@@ -9,6 +9,7 @@ import { getH2H, getMatch, getStandings } from "@/lib/football.client";
 import { LimitBanner, pausedInterval } from "@/components/LimitBanner";
 import { resolveMatch } from "@/lib/match-fallback";
 import { PredictionCard, OddsCard } from "@/components/Predictions";
+import { ExternalPredictions } from "@/components/ExternalPredictions";
 
 const tabs = ["summary", "predict", "lineups", "table", "h2h", "stats"] as const;
 type Tab = (typeof tabs)[number];
@@ -153,7 +154,7 @@ function Stats({ d }: { d: Full }) {
 }
 
 function PredictTab({ m }: { m: M }) {
-  return <><PredictionCard fixtureId={m.id} home={m.home} away={m.away} withOdds /><OddsCard fixtureId={m.id} home={m.home} away={m.away} /></>;
+  return <><PredictionCard fixtureId={m.id} home={m.home} away={m.away} withOdds /><ExternalPredictions home={m.home} away={m.away} /><OddsCard fixtureId={m.id} home={m.home} away={m.away} /></>;
 }
 
 export default MatchPage;

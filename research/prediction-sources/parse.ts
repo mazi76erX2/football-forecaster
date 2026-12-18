@@ -76,8 +76,13 @@ function forebet(html: string): ResearchPrediction[] {
 function predictz(html: string): ResearchPrediction[] {
   const $ = cheerio.load(html);
   const rows: ResearchPrediction[] = [];
-  $(".pttr.ptcnt").each((_, el) => {
+  let league: string | null = null;
+  $(".ptlg, .pttr.ptcnt").each((_, el) => {
     const r = $(el);
+    if (r.is(".ptlg")) {
+      league = clean(r.find("h2 a").first().text()).replace(/\s*Tips$/i, "") || null;
+      return;
+    }
     const home = clean(r.find(".ptmobh").first().text());
     const away = clean(r.find(".ptmoba").first().text());
     if (!home || !away) return;
@@ -86,7 +91,7 @@ function predictz(html: string): ResearchPrediction[] {
     const odds = r.find(".ptodds").map((_, td) => num($(td).text())).get();
     rows.push({
       source: "predictz",
-      league: clean(r.closest(".pttable").find(".ptlg h2 a").first().text()).replace(/\s*Tips$/i, "") || null,
+      league,
       kickoff: null,
       home,
       away,

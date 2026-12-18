@@ -111,11 +111,16 @@ default (never commit it).
 Parse the saved pages with Bun:
 
 ```bash
-bun research/prediction-sources/parse.ts pages/*.html --out parsed.json
+bun research/prediction-sources/parse.ts pages/*.html --out data/external-predictions.json
 ```
 
-`pages/` and `parsed.json` are gitignored. `sample-output.json` shows two rows
-per source.
+That cache file is what the site reads: the match page calls
+`/api/external-predictions?home=…&away=…`, which matches rows by team name and
+renders the `External predictions` card. `pages/` and the cache are gitignored.
+`sample-output.json` shows two rows per source.
+
+On Vercel the JSON file cache is ephemeral; for production, write the parsed rows
+to Blob/Postgres (or KV) and point `EXTERNAL_PREDICTIONS_FILE`/the loader at it.
 
 The selectors are from the live DOM of 2026-12-18. These sites change markup
 often, so expect to fix selectors; that fragility is itself part of the
