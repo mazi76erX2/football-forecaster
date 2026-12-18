@@ -58,6 +58,7 @@ src/app/api/             Server endpoints for fixtures, match, standings, h2h, p
 src/components/          Scoreline components + shadcn/ui primitives
 src/lib/                 Football provider clients, server functions, shared types
 research/                Research-only tools (prediction-source scraper)
+ml/                      Python ML pipeline for EPL + PSL (training and serving)
 ```
 
 Optional: `data/external-predictions.json` holds cached third-party tips

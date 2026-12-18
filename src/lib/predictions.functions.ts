@@ -27,7 +27,9 @@ export const getPredictions = createServerFn({ method: "GET" })
       const res = await fetch(`${url.replace(/\/$/, "")}/predictions?fixtures=${data.ids.join(",")}`, { headers: key ? { Authorization: `Bearer ${key}` } : {} });
       if (!res.ok) throw new Error(`status ${res.status}`);
       const list = z.array(modelPrediction).parse(await res.json());
-      return { predictions: Object.fromEntries(list.map(p => [p.fixtureId, { ...p, source: "model" }])) as Record<number, Prediction>, source: "model" as const, error: null };
+      const modelRows = Object.fromEntries(list.map(p => [p.fixtureId, { ...p, source: "model" }])) as Record<number, Prediction>;
+      // Matches outside the model's coverage keep their labelled preview numbers.
+      return { predictions: { ...preview(), ...modelRows }, source: "model" as const, error: null };
     } catch (e) {
       console.error("Predictions backend error:", e);
       return { predictions: {} as Record<number, Prediction>, source: "model" as const, error: "Predictions are temporarily unavailable." };

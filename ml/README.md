@@ -1,0 +1,80 @@
+# Scoreline ML
+
+Match models for the **EPL** and the South African **PSL**, trained on free
+historical results (plus closing odds for the EPL).
+
+## Data
+
+| League | Source | Coverage |
+|---|---|---|
+| EPL | [football-data.co.uk](https://www.football-data.co.uk/englandm.php) `E0.csv` per season, including closing odds | 2000 → today |
+| PSL | [engsoccerdata](https://github.com/jalapic/engsoccerdata) `safrica.csv` | 2002 → 2020 |
+| PSL | [RSSSF](https://www.rsssf.org/tablesz/) season pages | 2020 → 2025 |
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python fetch_data.py        # EPL + old PSL
+python fetch_psl_recent.py   # PSL 2020/21 → 2024/25 from RSSSF
+```
+
+Raw CSVs land in `data/` (gitignored).
+
+## Features (`features.py`)
+
+All as-of-kickoff: Elo (with home advantage and goal-margin K), last-5 points,
+goals for/against, shots-on-target difference, rest days, matches played, market
+probabilities (with the overround removed) when odds exist, and a league flag.
+
+## Models (`train.py`)
+
+Time split: train before 2022-07-01, validate 2022–2024, test from 2024-07-01.
+No random splits, so no leakage.
+
+Two heads plus a blend:
+
+- `HistGradientBoostingClassifier` → 1X2 directly
+- two Poisson goal regressors → score matrix → 1X2
+- 50/50 blend of both
+
+Latest test results (1,156 matches: 910 EPL, 246 PSL):
+
+| Model | Log loss | Brier | Accuracy | ECE |
+|---|---|---|---|---|
+| Class priors | 1.0784 | 0.6528 | 0.427 | 0.011 |
+| Market closing odds (EPL only) | **1.0016** | **0.6001** | 0.508 | 0.039 |
+| 1X2 classifier | 1.0165 | 0.6084 | 0.500 | 0.053 |
+| Poisson goals | 1.0136 | 0.6075 | 0.504 | 0.020 |
+| **50/50 blend** | **1.0116** | **0.6058** | 0.502 | 0.025 |
+
+The blend beats the base rate and is close to, but still behind, closing odds on
+the EPL. That is the honest benchmark: the market is very strong. PSL has no
+odds, so the model is the main signal there.
+
+## Serving
+
+```bash
+python predict.py     # next 2 days of EPL/PSL fixtures -> predictions/upcoming.json
+uvicorn serve:app --port 8000
+```
+
+`serve.py` implements the contract the app already expects:
+
+```
+GET /predictions?fixtures=1,2,3
+→ [{ fixtureId, homeWin, draw, awayWin, homeGoals, awayGoals, confidence, model }]
+```
+
+Point the app at it with `PREDICTIONS_API_URL=http://localhost:8000` in
+`.env.local`. Fixtures outside EPL/PSL keep their labelled preview numbers.
+
+## Limits
+
+- The free API-Football plan only exposes today ±1 day, so `predict.py` pulls by
+  date rather than by season.
+- PSL has no odds and the RSSSF pages vary; counts per season are 206–262 rather
+  than exactly 240.
+- Team names are matched fuzzily between providers and history; promoted clubs
+  with no history start at Elo 1500.
+- Retrain and regenerate predictions regularly; `models/` and `predictions/` are
+  gitignored.
