@@ -1,5 +1,6 @@
 import { createServerFn } from "./server-fn";
 import { z } from "zod";
+import { espnFixtures } from "./espn.server";
 import { apiFootball, getLimitedUntil, QuotaError } from "./football.server";
 import type { Match } from "./fixtures";
 
@@ -37,9 +38,15 @@ export const getFixturesByDate = createServerFn({ method: "GET" })
       const today = new Date().toISOString().slice(0, 10);
       const ttl = data.date === today ? 60_000 : data.date < today ? 6 * 3600_000 : 30 * 60_000;
       const list = await apiFootball<ApiFixture[]>("/fixtures", { date: data.date, timezone: "UTC" }, ttl);
-      return { matches: list.map(toMatch), error: null as string | null, limitedUntil: getLimitedUntil(), updatedAt: Date.now() };
+      return { matches: list.map(toMatch), error: null as string | null, limitedUntil: getLimitedUntil(), updatedAt: Date.now(), source: "api-football" as const };
     } catch (e) {
-      return { matches: [] as Match[], error: e instanceof QuotaError ? "Daily live-data limit reached." : e instanceof Error ? e.message : "Live data unavailable", limitedUntil: e instanceof QuotaError ? e.resumesAt : getLimitedUntil(), updatedAt: Date.now() };
+      if (e instanceof QuotaError) {
+        const fallback = await espnFixtures(data.date).catch(() => []);
+        if (fallback.length) {
+          return { matches: fallback, error: null as string | null, limitedUntil: e.resumesAt, updatedAt: Date.now(), source: "espn" as const };
+        }
+      }
+      return { matches: [] as Match[], error: e instanceof QuotaError ? "Daily live-data limit reached." : e instanceof Error ? e.message : "Live data unavailable", limitedUntil: e instanceof QuotaError ? e.resumesAt : getLimitedUntil(), updatedAt: Date.now(), source: "api-football" as const };
     }
   });
 

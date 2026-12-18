@@ -1,6 +1,6 @@
 // Shared match types and helpers. Football data comes live from API-Football.
 export type Sport = "Football" | "Basketball" | "Tennis" | "Hockey" | "Cricket";
-export type Match = { id: number; league: string; country: string; home: string; away: string; homeMark: string; awayMark: string; homeColor: string; awayColor: string; score: string; time: string; status: "live" | "finished" | "upcoming"; sport: Sport; stage?: string; homeLogo?: string; awayLogo?: string; leagueId?: number; leaguePriority?: number; kickoff?: string };
+export type Match = { id: number; league: string; country: string; home: string; away: string; homeMark: string; awayMark: string; homeColor: string; awayColor: string; score: string; time: string; status: "live" | "finished" | "upcoming"; sport: Sport; stage?: string; homeLogo?: string; awayLogo?: string; leagueId?: number; leaguePriority?: number; kickoff?: string; external?: boolean };
 
 export const sports: Sport[] = ["Football", "Basketball", "Tennis", "Hockey", "Cricket"];
 export const leagues = [

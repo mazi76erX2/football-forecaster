@@ -66,5 +66,7 @@ Optional: `data/external-predictions.json` holds cached third-party tips
 Generate it with the workflow in `research/prediction-sources/README.md`.
 
 `src/lib/football.server.ts` is the only place that talks to the live providers.
-It holds the in-memory caches and quota/rate-limit guards; browser code never sees
-the API keys.
+It holds the in-memory and on-disk caches plus the quota/rate-limit guards; browser
+code never sees the API keys. When the API-Football daily quota is exhausted,
+EPL/PSL fixtures fall back to ESPN's public scoreboard (`src/lib/espn.server.ts`)
+and the UI labels them as a fallback.
