@@ -9,6 +9,7 @@ import { LimitBanner, pausedInterval } from "@/components/LimitBanner";
 import { flagFor, sports, type Match, type Sport } from "@/lib/fixtures";
 import { getFixturesByDate } from "@/lib/football.client";
 import { PredictionCard, RowPrediction, predictionsQuery } from "@/components/Predictions";
+import { useTheme } from "@/hooks/use-theme";
 import { Badge } from "@/components/ingot/badge";
 import { EmptyState } from "@/components/ingot/empty-state";
 import { SegmentedControl } from "@/components/ingot/segmented-control";
@@ -41,7 +42,7 @@ function Index() {
   const [showSettings, setShowSettings] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [dark, setDark] = useState(false);
+  const { theme, setTheme } = useTheme();
   const today = dateLabel(dateOffset);
   const dateISO = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + dateOffset); return d.toISOString().slice(0, 10); })();
   const qc = useQueryClient();
@@ -74,7 +75,7 @@ function Index() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return <div className={`site-shell ${dark ? "dark" : ""} ${compact ? "compact" : ""}`}>
+  return <div className={`site-shell ${compact ? "compact" : ""}`}>
     <header className="topbar">
       <div className="topbar-inner">
         <div className="brand" aria-label="Scoreline home"><span className="brand-symbol"><Activity size={21} strokeWidth={3} /></span><span>SCORE<span className="brand-light">LINE</span><span className="brand-dot">.</span></span></div>
@@ -89,7 +90,7 @@ function Index() {
           <Button variant="ghost" size="icon" aria-label="Open menu" className="mobile-menu-button" onClick={() => setMobileMenu(!mobileMenu)}><Menu size={21} /></Button>
         </div>
         {showNotifications && <div className="header-popover"><div className="popover-title">Notifications</div><p>Follow a match with the star button to keep it close. Score alerts are not available in this demo.</p></div>}
-        {showSettings && <div className="header-popover settings-popover"><div className="popover-title">Display settings</div><label><span>Compact match rows</span><input type="checkbox" checked={compact} onChange={e => setCompact(e.target.checked)} /></label><label><span>Dark appearance</span><input type="checkbox" checked={dark} onChange={e => setDark(e.target.checked)} /></label></div>}
+        {showSettings && <div className="header-popover settings-popover"><div className="popover-title">Display settings</div><label><span>Compact match rows</span><input type="checkbox" checked={compact} onChange={e => setCompact(e.target.checked)} /></label><div className="theme-setting"><span>Appearance</span><div className="theme-options" role="group" aria-label="Appearance">{(["system", "light", "dark"] as const).map(option => <button key={option} type="button" aria-pressed={theme === option} className={theme === option ? "theme-option theme-option-active" : "theme-option"} onClick={() => setTheme(option)}>{option}</button>)}</div></div></div>}
       </div>
     </header>
     {mobileMenu && <div className="mobile-nav">{(["Scores", "News", "Favourites"] as const).map(item => <Button variant="ghost" key={item} onClick={() => { setView(item); setMobileMenu(false); }}>{item}</Button>)}</div>}

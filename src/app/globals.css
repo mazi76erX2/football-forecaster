@@ -29,7 +29,7 @@
   --color-surface: var(--surface);
   --color-ink: var(--inverse);
   --font-sans: "DM Sans", sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
 }
 :root {
   --radius: .375rem;
@@ -344,3 +344,32 @@ a { text-underline-offset: 3px; }
 .ext-score { font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--surface); font-variant-numeric: tabular-nums; }
 .ext-odds { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .ext-row { grid-template-columns: 1fr; gap: 6px; } }
+
+/* Appearance */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+.theme-setting { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; }
+.theme-setting > span { font-size: 13px; font-weight: 500; }
+.theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.theme-option { height: 30px; border-radius: 4px; font-size: 12px; font-weight: 600; text-transform: capitalize; color: var(--muted-foreground); }
+.theme-option:hover { color: var(--foreground); }
+.theme-option-active { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px oklch(.1 0 0 / .08); }
+
+/* Prediction details */
+.pred-head-actions { display: flex; align-items: center; gap: 8px; }
+.pred-details-toggle { height: 28px; font-size: 12px; }
+.pred-details { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted-foreground); display: grid; gap: 10px; }
+.pred-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+.pred-details dl > div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.pred-details dt { color: var(--muted-foreground); }
+.pred-details dd { margin: 0; color: var(--foreground); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pred-details p { margin: 0; line-height: 1.55; }
+.pred-details-metrics { color: var(--foreground); }
+.pred-details-sources { font-size: 12px; }
+
+/* Third-party probability rows */
+.ext-prob { flex: 1 1 160px; min-width: 140px; max-width: 260px; }
+.ext-prob .pred-bar { height: 8px; }
+.ext-prob-legend { display: flex; gap: 8px; margin-top: 4px; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.ext-derived { margin-left: auto; opacity: .75; }
+@media (max-width: 640px) { .pred-details dl { grid-template-columns: 1fr; } .ext-prob { max-width: none; } }
