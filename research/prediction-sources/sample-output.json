@@ -1,0 +1,110 @@
+[
+  {
+    "source": "forebet",
+    "league": "CAF Champions League",
+    "kickoff": "18/12/2026 18:00",
+    "home": "Pyramids",
+    "away": "Al Hilal Al Sudani",
+    "outcome": "home",
+    "score": "1-0",
+    "probabilities": {
+      "home": 57,
+      "draw": 21,
+      "away": 22
+    },
+    "odds": {
+      "home": 1.27,
+      "draw": 5,
+      "away": 9
+    },
+    "tipOdds": null,
+    "tip": "1",
+    "url": "/en/football/matches/pyramids-al-hilal-al-sudani-2565958"
+  },
+  {
+    "source": "forebet",
+    "league": "CAF Champions League",
+    "kickoff": "18/12/2026 21:00",
+    "home": "Esperance ST",
+    "away": "Petro Atletico",
+    "outcome": "home",
+    "score": "1-0",
+    "probabilities": {
+      "home": 40,
+      "draw": 37,
+      "away": 23
+    },
+    "odds": {
+      "home": 1.44,
+      "draw": 3.7,
+      "away": 7
+    },
+    "tipOdds": null,
+    "tip": "1",
+    "url": "/en/football/matches/esperance-st-petro-atletico-2565964"
+  },
+  {
+    "source": "predictz",
+    "league": "England Championship",
+    "kickoff": null,
+    "home": "West Brom",
+    "away": "Sheff Utd",
+    "outcome": "home",
+    "score": "2-1",
+    "probabilities": null,
+    "odds": {
+      "home": 1.9,
+      "draw": 3.4,
+      "away": 3.85
+    },
+    "tipOdds": null,
+    "tip": "Home 2-1",
+    "url": null
+  },
+  {
+    "source": "predictz",
+    "league": "England Championship",
+    "kickoff": null,
+    "home": "Cambridge Utd",
+    "away": "Stevenage",
+    "outcome": "home",
+    "score": "2-0",
+    "probabilities": null,
+    "odds": {
+      "home": 2.02,
+      "draw": 3.25,
+      "away": 3.55
+    },
+    "tipOdds": null,
+    "tip": "Home 2-0",
+    "url": null
+  },
+  {
+    "source": "windrawwin",
+    "league": "england-premier-league",
+    "kickoff": null,
+    "home": "Brentford",
+    "away": "Newcastle",
+    "outcome": null,
+    "score": null,
+    "probabilities": null,
+    "odds": null,
+    "tipOdds": 1.5,
+    "tip": "Both Teams To Score - Yes",
+    "url": "https://www.windrawwin.com/tips/england-premier-league/brentford-v-newcastle/875809/"
+  },
+  {
+    "source": "windrawwin",
+    "league": "england-premier-league",
+    "kickoff": null,
+    "home": "Bournemouth",
+    "away": "Coventry",
+    "outcome": null,
+    "score": null,
+    "probabilities": null,
+    "odds": null,
+    "tipOdds": 1.75,
+    "tip": "Both Teams To Score - Yes",
+    "url": "https://www.windrawwin.com/tips/england-premier-league/bournemouth-v-coventry/875808/"
+  }
+]

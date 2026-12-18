@@ -37,3 +37,7 @@ next-env.d.ts
 # Tooling artifacts
 .playwright-mcp/
 .qa/
+
+# Research scrapes (third-party pages, never commit)
+research/prediction-sources/pages/
+research/prediction-sources/parsed.json
