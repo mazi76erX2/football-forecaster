@@ -9,8 +9,10 @@ Run:  ml/.venv/bin/python ml/train.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import pathlib
+import shutil
 from datetime import datetime, timezone
 
 import joblib
@@ -92,6 +94,12 @@ def poisson_outcomes(home_rate: np.ndarray, away_rate: np.ndarray, max_goals: in
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tag", default="all", help="name for this run's metrics/model files")
+    parser.add_argument("--with-fifa", action="store_true", help="ablation: include the FIFA features (measured worse, so off by default)")
+    args = parser.parse_args()
+    features = [f for f in FEATURES if args.with_fifa or not f.startswith("fifa_")]
+
     df = load_dataset()
     train = df[df["date"] < VAL_START]
     val = df[(df["date"] >= VAL_START) & (df["date"] < TEST_START)]
@@ -99,9 +107,9 @@ def main() -> None:
     print(f"rows: train {len(train)}, val {len(val)}, test {len(test)}")
     print(f"leagues in test: {test['league'].value_counts().to_dict()}")
 
-    X_train, y_train = train[FEATURES], train["result"].to_numpy()
-    X_val, y_val = val[FEATURES], val["result"].to_numpy()
-    X_test, y_test = test[FEATURES], test["result"].to_numpy()
+    X_train, y_train = train[features], train["result"].to_numpy()
+    X_val, y_val = val[features], val["result"].to_numpy()
+    X_test, y_test = test[features], test["result"].to_numpy()
 
     priors = np.bincount(y_train, minlength=3) / len(y_train)
     baseline_test = np.tile(priors, (len(y_test), 1))
@@ -144,11 +152,13 @@ def main() -> None:
             "classifier": clf,
             "goal_home": goal_home,
             "goal_away": goal_away,
-            "features": FEATURES,
+            "features": features,
             "trained_at": metrics["trained_at"],
         },
         MODELS / "model.joblib",
     )
+    shutil.copy(MODELS / "model.joblib", MODELS / f"model-{args.tag}.joblib")
+    MODELS.joinpath(f"metrics-{args.tag}.json").write_text(json.dumps(metrics, indent=2) + "\n")
     MODELS.joinpath("metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
     preds = test[["date", "league", "home", "away", "result"]].copy()
@@ -156,7 +166,7 @@ def main() -> None:
     preds.to_csv(MODELS / "test_predictions.csv", index=False)
 
     n_features = replace_table(df, "features")
-    execute("INSERT INTO model_runs (model, metrics) VALUES (%s, %s::jsonb)", ("scoreline-blend-v1", json.dumps(metrics)))
+    execute("INSERT INTO model_runs (model, metrics) VALUES (%s, %s::jsonb)", (f"scoreline-blend-v1-{args.tag}", json.dumps(metrics)))
     print(f"saved {n_features} feature rows and the model run to postgres")
     print("saved", MODELS / "model.joblib")
 

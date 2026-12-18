@@ -7,11 +7,14 @@ an upcoming fixture after processing all history.
 """
 from __future__ import annotations
 
+import pathlib
 from collections import deque
 from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
+
+from names import match_team
 
 ROLL = 5
 HOME_ADVANTAGE = 60.0
@@ -41,7 +44,19 @@ FEATURES = [
     "market_away",
     "market_overround",
     "league_epl",
+    "fifa_overall_home",
+    "fifa_overall_away",
+    "fifa_overall_diff",
+    "fifa_potential_diff",
+    "fifa_value_diff",
+    "fifa_age_diff",
 ]
+
+
+def fifa_edition(date: pd.Timestamp) -> int:
+    """FIFA 15 covers 2014/15; later seasons reuse the newest edition (still pre-match)."""
+    year = date.year if date.month >= 7 else date.year - 1
+    return int(np.clip(year - 2000 + 1, 15, 22))
 
 
 @dataclass
@@ -55,6 +70,23 @@ class TeamState:
 class FeatureBuilder:
     def __init__(self) -> None:
         self.states: dict[tuple[str, str], TeamState] = {}
+        path = pathlib.Path(__file__).parent / "data" / "fifa_squads.csv"
+        self.fifa = pd.read_csv(path) if path.exists() else pd.DataFrame()
+        self._fifa_clubs: dict[int, list[str]] = {}
+        if len(self.fifa):
+            self._fifa_clubs = {int(e): sorted(g["club"].unique()) for e, g in self.fifa.groupby("edition")}
+        self._fifa_cache: dict[tuple[str, int], dict] = {}
+
+    def _fifa(self, team: str, edition: int) -> dict:
+        key = (team, edition)
+        if key in self._fifa_cache:
+            return self._fifa_cache[key]
+        clubs = self._fifa_clubs.get(edition, [])
+        club = match_team(team, clubs) if clubs else team
+        rows = self.fifa[(self.fifa["edition"] == edition) & (self.fifa["club"] == club)] if len(self.fifa) else self.fifa
+        value = rows.iloc[0].to_dict() if len(rows) else {}
+        self._fifa_cache[key] = value
+        return value
 
     def _state(self, league: str, team: str) -> TeamState:
         return self.states.setdefault((league, team), TeamState())
@@ -95,6 +127,10 @@ class FeatureBuilder:
         af = self._form(as_.results)
         hr = self._rest(hs, date)
         ar = self._rest(as_, date)
+        edition = fifa_edition(date)
+        fh, fa = self._fifa(home, edition), self._fifa(away, edition)
+        fval = lambda key, data: float(data[key]) if key in data and pd.notna(data[key]) else float("nan")
+        fo_h, fo_a = fval("overall_mean", fh), fval("overall_mean", fa)
         return {
             "elo_home": hs.elo,
             "elo_away": as_.elo,
@@ -119,6 +155,12 @@ class FeatureBuilder:
             "market_away": market[2],
             "market_overround": market[3],
             "league_epl": 1.0 if league == "EPL" else 0.0,
+            "fifa_overall_home": fo_h,
+            "fifa_overall_away": fo_a,
+            "fifa_overall_diff": fo_h - fo_a,
+            "fifa_potential_diff": fval("potential_mean", fh) - fval("potential_mean", fa),
+            "fifa_value_diff": fval("value_log", fh) - fval("value_log", fa),
+            "fifa_age_diff": fval("age_mean", fh) - fval("age_mean", fa),
         }
 
     def update(self, league: str, home: str, away: str, date: pd.Timestamp, home_goals: int, away_goals: int, home_sot: float = float("nan"), away_sot: float = float("nan")) -> None:

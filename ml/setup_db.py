@@ -47,6 +47,17 @@ CREATE TABLE IF NOT EXISTS model_runs (
   metrics jsonb NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS sentiment (
+  date date NOT NULL,
+  league text NOT NULL,
+  team text NOT NULL,
+  tone real NOT NULL,
+  articles int NOT NULL,
+  sample text,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (date, league, team)
+);
+
 CREATE TABLE IF NOT EXISTS predictions (
   fixture_id bigint PRIMARY KEY,
   league text,

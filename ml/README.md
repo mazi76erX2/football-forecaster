@@ -35,16 +35,19 @@ the analytical query against Postgres.
 
 ```bash
 createdb scoreline_ml
-python setup_db.py    # schema + all matches
-python train.py       # reads pg.matches; writes pg.features + pg.model_runs
-python predict.py     # upserts pg.predictions and predictions/upcoming.json
+python setup_db.py      # schema + all matches
+python fetch_fifa.py    # FIFA squad ratings (optional ablation)
+python fetch_sentiment.py  # current headlines -> pg.sentiment
+python train.py         # reads pg.matches; writes pg.features + pg.model_runs
+python predict.py       # upserts pg.predictions and predictions/upcoming.json
 uvicorn serve:app --port 8000
 ```
 
-Tables: `matches` (15,495 rows), `features` (one row per match with all 23
+Tables: `matches` (15,495 rows), `features` (one row per match with all
 features), `model_runs` (metrics JSON per training run), `predictions` (latest
-model output keyed by API-Football fixture id). Set `ML_PG_DSN` to use another
-database; CSV is the fallback if Postgres is unreachable.
+model output keyed by API-Football fixture id) and `sentiment` (team-day tone
+from current headlines). Set `ML_PG_DSN` to use another database; CSV is the
+fallback if Postgres is unreachable.
 
 ## Features (`features.py`)
 
@@ -76,6 +79,16 @@ Latest test results (1,156 matches: 910 EPL, 246 PSL):
 The blend beats the base rate and is close to, but still behind, closing odds on
 the EPL. That is the honest benchmark: the market is very strong. PSL has no
 odds, so the model is the main signal there.
+
+Ablations:
+
+- **FIFA squad ratings** (`--with-fifa`, FIFA 15-22 aggregated to top-11 overall,
+  potential, value and age): blend log loss **1.0125 → 1.0209** (EPL 1.0122 →
+  1.0195, PSL 1.0128 → 1.0277). They hurt, so they are off by default.
+- **Sentiment**: current BBC/Sky/SuperSport headlines are scored with VADER and
+  stored in `pg.sentiment` (`fetch_sentiment.py`). There is no keyless historical
+  news corpus here (GDELT rate-limited us), so sentiment cannot be trained or
+  ablated on past matches yet. It stays a live-context signal, not a model feature.
 
 ## Serving
 
